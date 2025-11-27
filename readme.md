@@ -111,3 +111,8 @@ I'm not insane.  *You're* insane.
 
 ### v0.0.1
 - Text system started
+
+
+
+# To Do List
+- Add feature to require the player to face a certain way when activating a trigger with an A press (i.e. switches, tv).  Allow multiple objects on a single square to have different actions depending on how the player interacts with a trigger (i.e. 'talk' to the tv from the side, wrong side message, look at the TV properly, shows the relevant text)

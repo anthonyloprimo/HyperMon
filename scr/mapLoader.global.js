@@ -370,7 +370,7 @@
             const itemId = o.itemId ? String(o.itemId) : undefined;
 
             // Trigger configuration
-            const trigger = (o.trigger && typeof o.trigger === "object")
+        const trigger = (o.trigger && typeof o.trigger === "object")
                 ? JSON.parse(JSON.stringify(o.trigger))
                 : undefined;
 
@@ -435,6 +435,19 @@
                 script,
                 itemId
             };
+
+            if (typeof o.sprite === "string") {
+                rec.sprite = o.sprite;
+            }
+            if (o.movement != null) {
+                rec.movement = String(o.movement);
+            }
+            if (o.mode != null) {
+                rec.mode = Number(o.mode);
+            }
+            if (typeof o.trainerId === "string") {
+                rec.trainerId = o.trainerId;
+            }
 
             if (trigger !== undefined)      rec.trigger = trigger;
             if (to !== undefined)           rec.to = to;

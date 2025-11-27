@@ -8,6 +8,13 @@
         // "center" is 64x64 px in from the top and left - player is actually centered vertically, but is on the left side of the center line horizontally.
         cx: 64, cy: 64,
         setTarget(actor){ this.target = actor; },
+        // Allow other systems (e.g., NPC gating) to read the top-left tile of the current view.
+        getOrigin(){
+            return {
+                ox: Number.isFinite(this._ox) ? this._ox : 0,
+                oy: Number.isFinite(this._oy) ? this._oy : 0
+            };
+        },
         update(){
             if(!this.target) return;
 

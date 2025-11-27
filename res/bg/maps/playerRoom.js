@@ -305,6 +305,15 @@ var playerRoom = {
         "kind": "sign",
         "x": 3, "y": 5,
         "script": "SNES_TEXT"
+    },
+    {
+        "name": "npcPalletGirl",
+        "kind": "npc",
+        "x": 4, "y": 2,
+        "sprite": "res/spr/overworld/player.png",
+        "facing": "down",
+        "movement": "walk",
+        "script": "TEXT_PALLETGIRL"
     }
 ],
 

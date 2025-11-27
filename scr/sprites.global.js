@@ -7,7 +7,10 @@
         spawn,
         update,                // call from your main loop
         get: id => ACTORS.get(id) || null,
-        startMove              // programmatic one-tile move
+        startMove,             // programmatic one-tile move
+        despawn,
+        hasSheet,
+        face                   // helper so NPCs can react to player interactions
     };
     g.Sprites = Sprites;
 
@@ -45,10 +48,14 @@
         return c;
     }
 
+    function hasSheet(key) {
+        return SHEETS.has(key);
+    }
+
     // Actor store
     const ACTORS = new Map();
 
-    function spawn({ id, sheet, x = 64, y = 64, facing = "down", voff = -4 }) {
+    function spawn({ id, sheet, x = 64, y = 64, facing = "down", voff = -4, controllable = true }) {
         const def = SHEETS.get(sheet);
         if (!def) throw new Error(`Unknown sheet: ${sheet}`);
 
@@ -77,7 +84,8 @@
             _pressAge: 0,           // how long current dir key has been held (frames)
             _footFlip: false,       // for Mode 0 up/down alternation
             bumping: false,         // true when trying to move into a solid square
-            bumpTick: 0
+            bumpTick: 0,
+            controllable: !!controllable
         };
 
         // start in idle frame for the facing
@@ -87,9 +95,23 @@
         return a;
     }
 
+    function despawn(id) {
+        const actor = ACTORS.get(id);
+        if (!actor) return;
+        ACTORS.delete(id);
+        if (actor.el && actor.el.parentNode) {
+            actor.el.parentNode.removeChild(actor.el);
+        }
+    }
+
     // Update loop
     function update({ jp, dt, inputLock=false }) {
-        ACTORS.forEach(a => tickActor(a, inputLock && a.id === 'player'? null : jp, dt));
+        ACTORS.forEach(a => {
+            // Only the player actor consumes direct input; NPCs are driven by their own managers.
+            const wantsInput = (a.id === 'player') && !!jp;
+            const controls = (wantsInput && !inputLock) ? jp : null;
+            tickActor(a, controls, dt);
+        });
     }
 
     // Per-actor logic
@@ -246,6 +268,17 @@
         return true;
     }
 
+    function face(id, dir) {
+        const a = ACTORS.get(id);
+        if (!a || !dir) return;
+        a.facing = dir;
+        if (!a.moving && !(a.motion && a.motion.kind === "HOP")) {
+            // Snap idle frame immediately so NPCs visually react to player input.
+            applyFrame(a, idleFrameFor(a, a.facing), flipFor(a, a.facing, false));
+            stampTransform(a);
+        }
+    }
+
     function startMoveOneTile(a, dir) {
         a.facing = dir;
 
@@ -258,7 +291,10 @@
 
         // Check if we can step
         // Pass actor's movement mode so water rules (and future mode-specific rules) apply correctly
-        const res = window.Collision && Collision.canStartStep(tx, ty, dir, { moveMode: a.moveMode || 'WALK' });
+        const res = window.Collision && Collision.canStartStep(tx, ty, dir, {
+            moveMode: a.moveMode || 'WALK',
+            actorId: a.id
+        });
         console.debug("[SpriteMove] canStartStep?", tx, ty, dir, res);
         a._nextLanding = null; // record the next destination tile for effects like tall grass
         if (!res || !res.ok) {

@@ -152,6 +152,7 @@
     // opts.moveMode: "WALK" | "BIKE" | "SURF" (defaults to "WALK")
     function canStartStep(tx, ty, dir, opts) {
         const moveMode = (opts && opts.moveMode) ? String(opts.moveMode) : "WALK";
+        const requesterId = opts && (opts.actorId || opts.ignoreActorId || opts.requesterId);
         // ledge hop check
         const hop = canLedgeHopFrom(tx, ty, dir, moveMode);
         console.debug(hop);
@@ -181,6 +182,13 @@
             };
         }
         if (isBlockedForMode(destSq, moveMode)) return { ok: false, reason: "solid" };
+
+        // Dynamic NPC blockers prevent stepping onto the tile they occupy or are already targeting.
+        if (!IGNORE_SOLIDS && window.NpcManager && typeof NpcManager.isTileBlocked === "function") {
+            if (NpcManager.isTileBlocked(nx, ny, { ignoreId: requesterId })) {
+                return { ok: false, reason: "npc" };
+            }
+        }
         return { ok: true, mode: "WALK", landing: [nx, ny], distanceTiles: 1 };
     }
 })(window);
