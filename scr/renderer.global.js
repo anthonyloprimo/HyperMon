@@ -400,6 +400,8 @@
         ensureTextBox: ensureTextBox,
         animate: animate,
         clearBg: clearBg,
-        prepareMapCache: prepareMapCache
+        prepareMapCache: prepareMapCache,
+        // Expose view sizing so systems like NpcManager can respect the same bounds.
+        getViewSpec: () => ({ cols: R.viewCols, rows: R.viewRows, gutter: R.gutter })
     };
 })(window);

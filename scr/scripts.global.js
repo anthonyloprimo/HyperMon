@@ -127,6 +127,14 @@
             box.show(`ROUTE 1\nPALLET TOWN - VIRIDIAN CITY`);
             done();
         },
+
+        TEXT_PALLETGIRL(ctx, done) {
+            const box1 = new TextBox();
+            const box2 = new TextBox();
+            box2.show(`When they get strong, they can protect me!`);
+            box1.show(`I'm raising\nPOKeMON too!`);
+            done();
+        },
     };
 
     // The run() function acts as a liaison: run a script by id with args, support callback or Promises

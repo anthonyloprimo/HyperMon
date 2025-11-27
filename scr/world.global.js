@@ -128,6 +128,10 @@
         Promise.resolve().then(() => _preloadNeighbors(map));
         // Handle BGM immediately on world attach (used by warp and seam switch)
         _maybeSwitchBgmFor(map);
+        if (window.NpcManager && typeof NpcManager.attachMap === "function") {
+            // Ensure NPCs respawn at their authored positions whenever a map becomes active.
+            NpcManager.attachMap(map);
+        }
     }
 
     // Public: optionally set/override directory
@@ -245,12 +249,12 @@
         // owning map first
         if (own) {
             const list = _objectsAt(own.map, own.tx, own.ty);
-            const act = _firstActions(list, "step", own.map);
+            const act = _firstActions(list, "step", own.map, null);
             if (act.length > 0) return act;
         }
         // fallback: OOB objects on current map at the original coords
         const listCur = _objectsAt(_current, tx, ty);
-        return _firstActions(listCur, "step", _current);
+        return _firstActions(listCur, "step", _current, null);
     }
 
     function onPressA(ctx) {
@@ -283,14 +287,22 @@
 
         for (let i = 0; i < tiles.length; i++) {
             const [qx, qy] = tiles[i];
+            const tileCtx = Object.assign({}, ctx, { targetTx: qx, targetTy: qy });
+            if (window.NpcManager && typeof NpcManager.objectAtTile === "function") {
+                const npcObj = NpcManager.objectAtTile(qx, qy);
+                if (npcObj) {
+                    const npcAct = _firstActions([npcObj], "pressA", _current, tileCtx);
+                    if (npcAct.length > 0) return npcAct;
+                }
+            }
             const own = resolveOwner(qx, qy);
             if (own) {
                 const list = _objectsAt(own.map, own.tx, own.ty);
-                const act = _firstActions(list, "pressA", own.map);
+                const act = _firstActions(list, "pressA", own.map, tileCtx);
                 if (act.length > 0) return act;
             }
             const listCur = _objectsAt(_current, qx, qy);
-            const act2 = _firstActions(listCur, "pressA", _current);
+            const act2 = _firstActions(listCur, "pressA", _current, tileCtx);
             if (act2.length > 0) return act2;
         }
         return [];
@@ -313,11 +325,11 @@
             const own = resolveOwner(qx, qy);
             if (own) {
                 const list = _objectsAt(own.map, own.tx, own.ty);
-                const act = _firstActions(list, "bump", own.map);
+                const act = _firstActions(list, "bump", own.map, ctx);
                 if (act.length > 0) return act;
             }
             const listCur = _objectsAt(_current, qx, qy);
-            const act2 = _firstActions(listCur, "bump", _current);
+            const act2 = _firstActions(listCur, "bump", _current, ctx);
             if (act2.length > 0) return act2;
         }
         return [];
@@ -355,12 +367,24 @@
     }
 
     // Build first action list using existing ObjectManager semantics
-    function _firstActions(list, kind, mapCtx) {
+    function _firstActions(list, kind, mapCtx, ctx) {
         if (!Array.isArray(list) || list.length === 0) return [];
         for (let i = 0; i < list.length; i++) {
             const obj = list[i];
             if (!matchesTrigger(obj, kind)) continue;
             if (!isFlagGateOpen(obj, mapCtx)) continue;
+            if (kind === "pressA" && obj.kind === "npc" && window.NpcManager) {
+                const targetTx = ctx && ctx.targetTx;
+                const targetTy = ctx && ctx.targetTy;
+                if (typeof NpcManager.isObjectAtTile === "function") {
+                    if (!NpcManager.isObjectAtTile(obj, targetTx, targetTy)) {
+                        continue;
+                    }
+                }
+                if (typeof NpcManager.onPressA === "function") {
+                    NpcManager.onPressA(obj, ctx || {});
+                }
+            }
             // Borrow ObjectManager’s action building logic by replicating minimal subset here
             if (obj.kind === "warp" && obj.to && obj.to.mapId) {
                 return [{

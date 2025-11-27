@@ -233,6 +233,9 @@ async function runWarp(act) {
         Renderer.attachMap(nextMap);
         Collision.attachMap(nextMap);
         if (window.ObjectManager) ObjectManager.attachMap(nextMap);
+        if (window.NpcManager && typeof NpcManager.attachMap === "function") {
+            NpcManager.attachMap(nextMap);
+        }
 
         // Move player to destination tile (snap to 16px grid) and apply facing if provided
         const p = Sprites.get('player');
@@ -281,7 +284,7 @@ async function runWarp(act) {
                 if (p && window.Collision && typeof Sprites.startMove === 'function') {
                     const tx = Collision.toTileX(p.x);
                     const ty = Collision.toTileY(p.y);
-                    const res = Collision.canStartStep(tx, ty, p.facing, { moveMode: p.moveMode || 'WALK' });
+                    const res = Collision.canStartStep(tx, ty, p.facing, { moveMode: p.moveMode || 'WALK', actorId: 'player' });
 
                     if (res && res.ok && res.mode === "WALK") {
                         Sprites.startMove('player', p.facing);
@@ -472,6 +475,9 @@ function update(dt){
     const lockInput = nowTextboxOpen || WORLD_BUSY || AUTO_WALKING || INPUT_SUPPRESSED;
 
     Sprites.update({ jp, dt, inputLock: lockInput });
+    if (window.NpcManager && typeof NpcManager.update === "function") {
+        NpcManager.update(dt);
+    }
     const playerRef = Sprites.get('player');
     // Update grass overlays every frame based on the square we occupy and the pending landing tile.
     if (playerRef && window.Collision) {

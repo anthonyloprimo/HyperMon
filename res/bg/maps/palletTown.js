@@ -706,6 +706,15 @@ var palletTown = {
         "kind": "sign",
         "x": 7, "y": 9,
         "script": "SIGN_PALLET"
+    },
+    {
+        "name": "npcPalletGirl",
+        "kind": "npc",
+        "x": 6, "y": 8,
+        "sprite": "res/spr/overworld/player.png",
+        "facing": "down",
+        "movement": "walk",
+        "script": "TEXT_PALLETGIRL"
     }
 ],
 
