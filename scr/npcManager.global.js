@@ -27,7 +27,7 @@
     const SHORT_DELAY_FRAMES = 8;      // brief pause when a move fails so NPCs do not jitter
     const INITIAL_SPAWN_DELAY = 32;    // prevent immediate movement after warps/seam loads
     const MAX_DELAY_FRAMES = 256;      // longer idle window to match the slower GB sprite cadence
-    const DEFAULT_VIEW_SPEC = { cols: 10, rows: 9, gutter: 1 };
+    const DEFAULT_VIEW_SPEC = { cols: 10, rows: 9 };
 
     function tileKey(tx, ty) {
         return `${tx},${ty}`;
@@ -120,19 +120,17 @@
         const textboxOpen = !!(window.TextBox && typeof TextBox.anyOpen === "function" && TextBox.anyOpen());
         const viewBounds = getViewBounds();
 
-        if (textboxOpen) {
-            // Freeze all NPC logic while textboxes are on screen, matching GB behavior.
-            npcMap.forEach(rec => syncNpcTile(rec));
-            return;
-        }
-
         npcMap.forEach(rec => {
             const actor = Sprites.get(rec.actorId);
             if (!actor) return;
 
             syncNpcTile(rec);
             const tile = rec.tile;
-            if (tile && !isTileWithinBounds(tile.tx, tile.ty, viewBounds)) {
+            if (!tile || !isTileWithinBounds(tile.tx, tile.ty, viewBounds)) {
+                return;
+            }
+
+            if (textboxOpen) {
                 return;
             }
 
@@ -161,11 +159,12 @@
             rec.state.delayFrames = Math.max(1, INITIAL_SPAWN_DELAY);
         }
 
-            if (playerMoving) {
+            if (rec.state.status !== STATUS.READY) {
                 return;
             }
 
-            if (rec.state.status !== STATUS.READY) {
+            if (playerMoving) {
+                // Player is between tiles; defer NPC movement until the player settles.
                 return;
             }
 
@@ -191,20 +190,22 @@
     function syncNpcTile(rec) {
         if (!rec || !rec.actorId || !window.Sprites || !window.Collision) return;
         const actor = Sprites.get(rec.actorId);
-        if (!actor) return;
+        if (!actor) return false;
         // When an NPC just started walking we know its destination via _nextLanding; reserve that tile immediately.
         const landing = actor._nextLanding;
         const tx = landing ? landing.tx : Collision.toTileX(actor.x);
         const ty = landing ? landing.ty : Collision.toTileY(actor.y);
-        if (!Number.isFinite(tx) || !Number.isFinite(ty)) return;
+        if (!Number.isFinite(tx) || !Number.isFinite(ty)) return false;
 
         const prev = rec.tile;
+        const changed = !prev || prev.tx !== tx || prev.ty !== ty;
         if (prev && (prev.tx !== tx || prev.ty !== ty)) {
             tileLocks.delete(tileKey(prev.tx, prev.ty));
         }
         const key = tileKey(tx, ty);
         tileLocks.set(key, rec.actorId);
         rec.tile = { tx, ty };
+        return changed;
     }
 
     function isTileBlocked(tx, ty, opts) {
@@ -259,8 +260,9 @@
     // Roll a delay that mirrors the original game's 0-0x7F timing window.
     function rollDelayFrames() {
         // Match the GB logic by rolling within [0,0x7F]; treat 0 as a long pause just like the original bug.
-        const raw = Math.floor(Math.random() * MAX_DELAY_FRAMES);
-        return (raw === 0) ? MAX_DELAY_FRAMES : raw;
+        const raw = randByte();
+        const normalized = raw & 0xFF;
+        return (normalized === 0) ? MAX_DELAY_FRAMES : normalized % MAX_DELAY_FRAMES;
     }
 
     // Randomly choose a direction and try to start a one-tile walk, mirroring idle NPC behavior in Gen 1.
@@ -335,7 +337,7 @@
     function shuffledDirections() {
         const list = DIR_POOL.slice();
         for (let i = list.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = randByte() % (i + 1);
             const tmp = list[i];
             list[i] = list[j];
             list[j] = tmp;
@@ -353,7 +355,8 @@
         }
     }
 
-    // Resolve the current camera view so we can clamp NPC activity to visible tiles.
+    // Resolve the current camera view in tile units so movement and random walkers can
+    // respect the visible bounds when needed.
     function getViewBounds() {
         const spec = (window.Renderer && typeof Renderer.getViewSpec === "function")
             ? Renderer.getViewSpec()
@@ -363,8 +366,8 @@
             : { ox: 0, oy: 0 };
         return {
             left: origin.ox,
-            top: origin.oy,
             right: origin.ox + spec.cols,
+            top: origin.oy,
             bottom: origin.oy + spec.rows
         };
     }
@@ -416,6 +419,13 @@
     function objectAtTile(tx, ty) {
         const rec = recordAtTile(tx, ty);
         return rec ? rec.def : null;
+    }
+
+    function randByte() {
+        if (window.GBClock && typeof GBClock.randomByte === "function") {
+            return GBClock.randomByte();
+        }
+        return (Math.random() * 256) | 0;
     }
 
     function isObjectAtTile(obj, tx, ty) {

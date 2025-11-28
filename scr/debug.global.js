@@ -94,6 +94,9 @@ if (mapSelect && mapXInput && mapYInput && mapWarpBtn) {
     g.Debug = Debug;
 
     let el = null, enabled = true;
+    let frameCounter = 0;
+    let fps = 0;
+    let lastFpsSample = performance.now();
 
     function init() {
         if (el) return el;
@@ -125,6 +128,14 @@ if (mapSelect && mapXInput && mapYInput && mapWarpBtn) {
     function update() {
         if (!enabled) return;
         if (!el) init();
+        // Update FPS reading approximately twice per second.
+        frameCounter++;
+        const now = performance.now();
+        if (now - lastFpsSample >= 500) {
+            fps = (frameCounter * 1000) / (now - lastFpsSample);
+            frameCounter = 0;
+            lastFpsSample = now;
+        }
 
         const player = g.Sprites && Sprites.get("player");
         if (!player || !g.Collision) { el.textContent = "debug: no player/map"; return; }
@@ -153,7 +164,17 @@ if (mapSelect && mapXInput && mapYInput && mapWarpBtn) {
         lines.push("");
         lines.push(formatSquare("CUR ", tx, ty, cur));
         lines.push(formatSquare("FWD ", fx, fy, front));
-        lines.push(`________________________________\nProject HyperMon v00.00.39\nCONTROLS:\nD-Pad = ARROW KEYS\nA = Z | Start = ENTER\nB = X | Select = SHIFT`);
+        lines.push(`________________________________`);
+        const divVal = (window.GBClock && typeof GBClock.getDiv === "function") ? GBClock.getDiv() : null;
+        const divCounter = (window.GBClock && typeof GBClock.getCounter === "function") ? GBClock.getCounter() : null;
+        const lastRng = (window.GBClock && typeof GBClock.getLastRandomByte === "function") ? GBClock.getLastRandomByte() : null;
+        const divText = (divVal != null) ? `DIV: 0x${hexValue(divVal, 2)}` : "DIV: n/a";
+        const cntText = (divCounter != null) ? `CNT: 0x${hexValue(divCounter, 4)}` : "CNT: n/a";
+        lines.push(`${divText}    ${cntText}`);
+        const lastRngText = (lastRng != null) ? `LAST_RNG: 0x${hexValue(lastRng, 2)}` : "LAST_RNG: n/a";
+        lines.push(lastRngText);
+        lines.push(`FPS ${fps.toFixed(1).padStart(6, " ")}`);
+        lines.push(`\nProject HyperMon v00.00.39\nCONTROLS:\nD-Pad = ARROW KEYS\nA = Z | Start = ENTER\nB = X | Select = SHIFT`);
 
         el.textContent = lines.join("\n");
     }
@@ -201,6 +222,12 @@ tags=[${tags}]`
             return Number.isFinite(n) ? ("0x" + n.toString(16).toUpperCase()) : s.toUpperCase();
         }
         return String(v).toUpperCase();
+    }
+
+    function hexValue(value, width) {
+        const mask = (1 << (width * 4)) - 1;
+        const val = Number(value) & mask;
+        return val.toString(16).toUpperCase().padStart(width, "0");
     }
 
     function dirDelta(dir) {

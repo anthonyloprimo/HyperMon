@@ -45,6 +45,15 @@ I'm not insane.  *You're* insane.
 - In rare edge cases, if changing maps rapidly when different BGMs are specified, the next time the BGM changes, the music won't fade.  It'll work correctly again, afterwards.
 
 ## Changelog:
+### v0.0.55
+- Added NPCs!
+- NPCs now walk and face randomly, relatively accurately to the game.
+- Emulated the GB divider (the internal clock) that governs RNG in the game.
+- Transitioned instances of random to use the emulated GB divider clock for more accurate imitation of RNG in-game.
+- Added fps counter
+- Added RNG display - DIV shows the emulated RNG from the clock. CNT is the full value from the RNG formula. LAST_RNG is the last value consumed by a random event.
+- Tweaked RNG update on movement so it fires each square, not only when the player stops moving.
+
 ### v0.0.48
 - Added grass overlay effect when the player is in tall grass.
 - Fixed a bug where locations were determined by applying 'floor' to the pixel coordinates, which caused the origin of each check to lock to the top-left of each unit (mainly 16x16px squares).  As a result, moving right or down updates *after* a player finishes moving, while moving up or left updates the moment they move, causing certain things to happen too early.  This was fixed by adding half the size of the square after applying floor, and now all directions behave exactly as expected.  This fix improves the grass overlay effect as well as coordinate updates at the same time.

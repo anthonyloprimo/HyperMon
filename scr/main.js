@@ -14,6 +14,7 @@ let WORLD_BUSY = false;
 
 // Track the player's last known tile for onStep triggers
 let _lastPlayerTx = null, _lastPlayerTy = null;
+let _lastPendingLandingKey = null;
 
 // Track if the player was bumping against an onBump trigger
 let _wasBumping = false;
@@ -32,9 +33,10 @@ let _inputSuppressFrames = 0;
 // Tracks the previous textbox-open state for edge detection.
 let _wasTextboxOpen = false;
 
+// Grass overlay frame (when player stands in tall grass).  0x0E is the typical v-shape tall grass, 0x0F is the one used in select areas (Viridian Forest and Safari Zone off the top of my head)
 const GRASS_OVERLAY_FRAMES = {
     default: 0x0E,
-    route1: 0x0F
+    // route1: 0x0F
 };
 
 // Small utility that manages tall grass overlay sprites and the player head mask.
@@ -447,6 +449,9 @@ const MAX_FRAME = 250;
 const MAX_STEPS = 5;
 
 function update(dt){
+    if (window.GBClock && typeof GBClock.stepFrame === "function") {
+        GBClock.stepFrame();
+    }
     FocusManager.update({ jp, dt});
     FocusManager.handleInput({ jp, dt});
 
@@ -609,6 +614,18 @@ function update(dt){
         } else {
             _wasBumping = false;
         }
+    }
+
+    const landingKey = (playerRef && playerRef._nextLanding)
+        ? `${playerRef._nextLanding.tx},${playerRef._nextLanding.ty}`
+        : null;
+    if (landingKey && landingKey !== _lastPendingLandingKey) {
+        if (window.GBClock && typeof GBClock.randomByte === "function") {
+            GBClock.randomByte();
+        }
+        _lastPendingLandingKey = landingKey;
+    } else if (!landingKey) {
+        _lastPendingLandingKey = null;
     }
 
     TallGrassFX.syncHeadOverlay();

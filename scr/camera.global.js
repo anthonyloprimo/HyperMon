@@ -15,6 +15,13 @@
                 oy: Number.isFinite(this._oy) ? this._oy : 0
             };
         },
+        // Centered origin (tile indices referencing the midpoint of the tile)
+        getCenter(){
+            return {
+                cx: Number.isFinite(this._cx) ? this._cx : 0,
+                cy: Number.isFinite(this._cy) ? this._cy : 0
+            };
+        },
         update(){
             if(!this.target) return;
 
@@ -26,11 +33,15 @@
 
             const ox = Math.floor(viewLeft / TILE);
             const oy = Math.floor(viewTop  / TILE);
+            const cx = Math.floor((viewLeft + TILE / 2) / TILE);
+            const cy = Math.floor((viewTop  + TILE / 2) / TILE);
             
             if (ox !== this._ox || oy !== this._oy) {
                 this._ox = ox; this._oy = oy;
                 Renderer.drawView(ox, oy);
             }
+            this._cx = cx;
+            this._cy = cy;
 
             // const camX = Math.round(this.cx - tx);
             // const camY = Math.round(this.cy - ty);

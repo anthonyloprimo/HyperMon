@@ -228,7 +228,7 @@ html, body {
 </div>
 
 <script>
-    const gameVersion = "0.0.48"
+    const gameVersion = "0.0.55"
     $(".repoBtn").html(`HYPERMON v${gameVersion} on GitHub`)
     const debug = true;
 
@@ -261,7 +261,9 @@ html, body {
     $(fitGameToWindow);
 </script>
 
-<!-- order matters: load the class, then your code -->
+<!-- Code modules - NOTE: order adjustments may be needed if necessary as some modules must load before others!! -->
+<script src="scr/gbclock.global.js"></script>
+
 <script src="scr/scripts.global.js"></script>
 <script src="scr/joypad.global.js"></script>
 
